@@ -33,6 +33,13 @@ Rules:
 - How I verified it: decisions reviewed by me; three domain details still to confirm with the association.
 - What I fixed / decision: added the rule that nobody grants waivers on their own requests.
 
+### 2026-12-19 — [Bug] Laravel files not copied in Alpine container
+- Task: copy the fresh Laravel project from /tmp/app into the repo without overwriting existing files.
+- Tool: Claude
+- What it produced: `cp -Rn /tmp/app/. /var/www/html/` in init.sh, which relies on GNU cp behaviour; BusyBox cp (Alpine) skips the whole tree when the destination exists, silently and with exit code 0.
+- How I verified it: symptom in the CLI log (`sed: .env: No such file or directory`); reproduced the root cause with a minimal `alpine` container (`cp -Rn /a/. /b/` left /b empty); fix verified by a clean init.sh run.
+- What I fixed / decision: replaced it with a portable per-entry copy loop (works on BusyBox and GNU) and a fail-fast check on required files right after the copy. Lesson: test scripts in the real container, not only for syntax.
+
 ## Open questions
 
 What surprised me, where the docs were not enough, where the AI got it wrong. Reread in June and December.

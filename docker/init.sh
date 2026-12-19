@@ -13,9 +13,27 @@ echo "==> Creating the Laravel project in a temporary folder"
 rm -rf /tmp/app
 composer create-project laravel/laravel /tmp/app --prefer-dist --no-interaction
 
-echo "==> Copio i file nel repo senza sovrascrivere README, LICENSE, e docs"
-cp -Rn /tmp/app/. /var/www/html/
+# Explicit loop instead of `cp -Rn src/. dst/`: BusyBox cp skips the whole tree
+# when the destination directory already exists.
+echo "==> Copying files into the repo without overwriting existing ones (README, LICENSE, docs...)"
+for src in /tmp/app/* /tmp/app/.[!.]*; do
+  [ -e "$src" ] || continue
+  name=$(basename "$src")
+  if [ -e "/var/www/html/$name" ]; then
+    echo "    skip (already exists): $name"
+  else
+    cp -R "$src" /var/www/html/
+  fi
+done
 rm -rf /tmp/app
+
+# Fail fast: a silent copy failure must stop the script here, not later.
+for required in artisan composer.json .env .env.example vendor/autoload.php; do
+  if [ ! -e "$required" ]; then
+    echo "ERROR: copy failed, missing $required" >&2
+    exit 1
+  fi
+done
 
 echo "==> Configuring .env and .env.example for the MySQL container"
 for f in .env .env.example; do
